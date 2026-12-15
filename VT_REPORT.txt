@@ -1,0 +1,637 @@
+VOCATIONAL TRAINING PROJECT REPORT
+
+Title
+
+Plant Maintenance and Machine Asset Register System
+
+(Use this title on the cover page. Replace only the personal, supervisor, and submission-date fields already present in your institute's template.)
+
+Abstract
+
+Plant machinery generates a constant stream of information: which machine is installed where, which components have been fitted or replaced, when the next preventive maintenance is due, and what happened during the last breakdown. When this information is scattered across paper registers, personal spreadsheets, and verbal handovers, it becomes hard to answer simple operational questions on demand and harder still to hold anyone accountable for a missed maintenance window or an unrecorded repair. This report describes the design and construction of the Plant Maintenance and Machine Asset Register System, a single web application built to keep that information in one place, under one set of access rules.
+
+The system is organized around a machine register as the master record, with installed parts, maintenance plans and completed maintenance, repair incidents, image evidence, and an append-only audit trail attached to it as operational history. Two roles are supported — Officer and Supervisor — and what each can see or change is restricted by department, not just by hiding buttons in the interface. The application was built as a React/TypeScript single-page app on Vite, backed by Supabase for authentication and PostgreSQL storage, with PostgreSQL Row Level Security (RLS) doing the actual authorization work, and Supabase Edge Functions mediating every operation that touches a Cloudinary secret.
+
+The build followed a frontend-first sequence: every page and workflow was built and reviewed against an in-memory mock data layer first, and only once that interface was accepted did the real database schema get written — so the schema reflects what the screens actually needed rather than a guess made before the screens existed. This report walks through that process: the background and objectives, the methodology and data model, the implementation timeline, the results measured against the original objectives, and what is intentionally left open for a later production phase.
+
+Keywords: asset register, preventive maintenance, repair tracking, role-based access control, Row Level Security, React, Supabase, PostgreSQL.
+
+Acknowledgement
+
+I would like to thank my project guide and the faculty of the Department of Computer Science and Engineering for their guidance throughout this vocational training project, and for the feedback that shaped both the technical design and the way it is documented here. I am also grateful to Chhattisgarh Swami Vivekanand Technical University, Bhilai, for the academic environment in which this project was carried out, and to my family for their support during its completion.
+
+TABLE OF CONTENTS
+
+| Chapter | Title                           | Page No. |
+|---------|---------------------------------|---------:|
+| I       | Introduction                    |    13-18 |
+| II      | Organization Overview           |    19-24 |
+| III     | Vocational Training Activities  |    25-34 |
+| IV      | Methodology                     |    35-47 |
+| V       | Implementation                  |    48-59 |
+|         |   5.8 Application screens and their functions (Figures 8-21) | within V |
+| VI      | Results and Discussion          |    60-76 |
+| VII     | Learning Outcome                |    77-81 |
+| VIII    | Conclusion and Future Scope     |    82-86 |
+| -       | References                      |       87 |
+| -       | Annexure 1: Colour copy of Internship Completion Certificate | 90 |
+
+(These page numbers follow the supplied template's numbering and should be refreshed once the text, tables, and diagrams are placed in the final document, since real pagination depends on font, margins, and image size.)
+
+List of Figures
+
+| Figure   | Description                                      |
+|----------|----------------------------------------------------|
+| Figure 1 | Frontend-first, backend-later development sequence  |
+| Figure 2 | System architecture and request boundaries          |
+| Figure 3 | Machine-centred data model                          |
+| Figure 4 | Officer vs. Supervisor access model                 |
+| Figure 5 | Maintenance and repair lifecycle states              |
+| Figure 6 | Cloudinary image upload sequence                     |
+| Figure 7 | Technology stack, grouped by layer                  |
+| Figure 7(b) | Technology stack — logo collage                  |
+| Figure 8 | Screen: sign in (/login)                            |
+| Figure 9 | Screen: department selection gate (/departments)    |
+| Figure 10 | Screen: dashboard (/dashboard)                      |
+| Figure 11 | Screen: machine register (/machines)                |
+| Figure 12 | Screen: machine detail (/machines/:id)              |
+| Figure 13 | Screen: add / edit machine form                     |
+| Figure 14 | Screen: installed parts register (/parts)           |
+| Figure 15 | Screen: part detail and replacement history         |
+| Figure 16 | Screen: maintenance — records and plans             |
+| Figure 17 | Screen: maintenance record detail                   |
+| Figure 18 | Screen: repair register (/repairs)                   |
+| Figure 19 | Screen: repair detail with photographic evidence    |
+| Figure 20 | Screen: reports centre (/reports)                    |
+| Figure 21 | Screen: notifications, profile, and guard screens   |
+
+Every figure below is given as Mermaid source inside a marked FIGURE block, and each one has already been rendered to an image you can paste straight into the final document:
+
+  figures/png/<figure-name>.png    high-resolution raster (for Word/Docs)
+  figures/svg/<figure-name>.svg    vector, scales to any size without blurring
+  figures/pdf/<figure-name>.pdf    vector, one page per figure
+  figures/VT_all_figures.pdf       all six figures, one per A4 page (annexure)
+
+Figures 1-6 are Mermaid diagrams; Figure 7 is the technology-stack collage built from the logo files in figures/logos/; Figures 8-21 are annotated screen mocks with their own numbered legends baked in. To regenerate them, run from the repository root:
+
+  node figures/render-figures.mjs        Figures 1-6 (Mermaid diagrams)
+  node figures/render-tech-collage.mjs   Figure 7 and 7(b) (technology collage)
+  node figures/render-screens.mjs        Figures 8-21 (annotated screen mocks)
+
+See figures/README.md for options (scale, theme, single figure, formats).
+
+List of Tables
+
+| Table   | Description                                        |
+|---------|-------------------------------------------------------|
+| Table 1 | Objectives mapped to what the system actually does  |
+| Table 2 | Officer and Supervisor permission matrix             |
+| Table 3 | Technology stack and why each piece was chosen       |
+| Table 4 | Phase-wise implementation timeline                    |
+| Table 5 | Resources used during development                    |
+| Table 6 | Verification evidence collected during the project    |
+| Table 7 | Screen and route inventory of the application         |
+
+List of Abbreviations
+
+| Abbreviation | Expansion                                                              |
+|--------------|------------------------------------------------------------------------|
+| ACM          | Association for Computing Machinery                                     |
+| APA          | American Psychological Association (the citation style used here)       |
+| API          | Application Programming Interface                                       |
+| CLI          | Command-Line Interface                                                  |
+| CORS         | Cross-Origin Resource Sharing                                           |
+| CSS          | Cascading Style Sheets                                                  |
+| CSV          | Comma-Separated Values                                                  |
+| DB           | Database                                                                |
+| IEEE         | Institute of Electrical and Electronics Engineers                       |
+| ISO          | International Organization for Standardization                          |
+| ISO/IEC      | ISO jointly with the International Electrotechnical Commission          |
+| JSON         | JavaScript Object Notation                                              |
+| JWT          | JSON Web Token                                                          |
+| OWASP        | Open Worldwide Application Security Project                             |
+| PDF          | Portable Document Format                                                |
+| PNG          | Portable Network Graphics                                               |
+| pnpm         | Performant npm — the Node.js package manager used in this project       |
+| RLS          | Row Level Security (the PostgreSQL feature enforcing authorization)     |
+| SAIL         | Steel Authority of India Limited                                        |
+| SPA          | Single-Page Application                                                 |
+| SQL          | Structured Query Language                                               |
+| SQuaRE       | Systems and software Quality Requirements and Evaluation                 |
+| SVG          | Scalable Vector Graphics                                                |
+| UI           | User Interface                                                          |
+| URL          | Uniform Resource Locator                                                |
+| VT           | Vocational Training                                                     |
+| WCAG         | Web Content Accessibility Guidelines                                    |
+
+Apart from RLS, which is expanded where it first appears in the Abstract, these terms are used in the body text in the short form conventional to the field, so this table is where each one is expanded.
+
+CHAPTER I — INTRODUCTION
+
+1.1 Background Information
+
+A steel plant, or any large industrial site, runs on hundreds of machines that need to be tracked individually — not just as a count of equipment, but as named, located, maintained assets with their own history. In many plants this history lives in whatever format is convenient at the time: a maintenance register kept at a workshop, a spreadsheet a supervisor updates personally, a diary of repairs. None of these sources talk to each other, so a manager trying to find out "when was this conveyor motor last serviced" or "how many hours did the last breakdown cost us" often has to ask around rather than look it up.
+
+The Plant Maintenance and Machine Asset Register System was built to remove that gap. It is a single web application where a machine's identity, its installed parts, its maintenance plan and history, its repair incidents, and its supporting photographs all live under one record, reachable by anyone authorized to see it and closed to anyone who is not. The department structure used while building the system is modelled loosely on SAIL Bhilai Steel Plant as a realistic reference case, but the department list itself is explicitly provisional — it is a placeholder built to prove the design works, not a claim that this is a deployed SAIL system.
+
+1.2 Project Objectives
+
+The project set out to:
+
+- Give every machine one authoritative record — identity, department, manufacturer/model/serial data, installation and location details, and a lifecycle status — instead of several partial ones.
+- Track parts fitted to a machine and keep a history of when a part was replaced and with what.
+- Keep maintenance *plans* (what should happen, and when) clearly separate from maintenance *records* (what actually happened), so a plan is not mistaken for completed work.
+- Record repairs as their own workflow: reported problem, diagnosis, resolution, downtime, the technician responsible, and photo evidence.
+- Flag maintenance that is coming due or already overdue, using one shared rule (a 15-day due-soon window) rather than a different rule per screen.
+- Restrict what a user can do based on role (Officer or Supervisor) and, for Supervisors, based on department.
+- Never destroy history — archive or void a record instead of deleting it, and keep an audit trail of who changed what.
+- Let authorized users preview and export report data (CSV) within their own access scope.
+- Keep authentication, authorization, and any third-party secret (Cloudinary credentials, service-role keys) out of reach of the browser.
+
+Table 1: Objectives Mapped to What the System Actually Does
+
+| Objective                     | What was built                                                              |
+|---------------------------------|----------------------------------------------------------------------------|
+| One record per machine          | A `machines` table plus a derived view carrying computed status/counts     |
+| Part and replacement history    | `machine_parts` and `part_replacements`, linked to the owning machine       |
+| Plan vs. record separation      | Separate `maintenance_plans` and `maintenance_records` tables               |
+| Repair workflow                 | `repairs` table with status transitions, downtime, and linked attachments   |
+| Consistent due-soon logic       | One shared 15-day window utility reused by dashboard, list, and detail views|
+| Role/department restriction     | Officer/Supervisor roles enforced by PostgreSQL RLS, not just hidden UI     |
+| Non-destructive history         | Archive/void flags plus an insert-only `audit_logs` table                   |
+| Scoped reporting/export         | Report screens and CSV export filtered by the caller's authorized scope     |
+| Secrets kept server-side        | Cloudinary signing/finalizing/deleting done only inside Edge Functions      |
+
+1.3 Significance of the Project
+
+Beyond the immediate convenience of "one place to look things up," the project is a concrete demonstration that access control belongs in the database, not in the interface. It would have been far quicker to write a role check in a React component and call it done — but a hidden button is not security, it is a suggestion. Every meaningful restriction in this system (who can see a machine, who can edit it, who can view an archived record) is enforced by a PostgreSQL RLS policy that runs no matter which client asks. That distinction — between what the UI *offers* and what the database *permits* — is the single most important design idea running through the whole project.
+
+1.4 Scope and Limitations
+
+In scope: machine registration, parts, maintenance planning and recording, repairs, notifications, image attachments, audit history, and report previews/export, for exactly two roles (Officer, Supervisor). Explicitly out of scope: an Admin role, public sign-up, Google/social login, purchasing or cost fields, IoT sensor integration, a native mobile app, and multi-tenant support for more than one organization.
+
+The system is not yet declared production-ready, and the report is deliberately honest about that. The department list used throughout still needs sign-off from the actual plant before it could be trusted in production. A separate machine "technical specification" profile (for equipment like conveyors, with typed values and units) was designed and its data contract frozen, but is not yet wired into any screen, pending engineering agreement on the exact fields and ranges. There is no staging environment distinct from the one live Supabase project used throughout development, and the recovery path for a Cloudinary upload that fails partway through finalization is currently a manual reconciliation script rather than an automatic retry.
+
+1.5 Overview of the Report Structure
+
+Chapter I sets out the problem, objectives, and boundaries of the project. Chapter II gives the academic/organizational context in which the work was carried out. Chapter III covers what was actually done during the training period and what was learned along the way. Chapter IV explains the methodology — how the domain was modelled, how it was analyzed, and what ethical considerations shaped the design. Chapter V describes how the system was built: environment, execution steps, timeline, resources, and the problems that came up. Chapter VI presents the results and checks them against the objectives in Table 1. Chapter VII draws out what was learned, and Chapter VIII closes with a conclusion and a look at what should come next.
+
+CHAPTER II — ORGANIZATION OVERVIEW
+
+2.1 Organization Profile
+
+This project was carried out as vocational training within the Department of Computer Science and Engineering at Chhattisgarh Swami Vivekanand Technical University, Bhilai. It is an academic project with an industrial framing: the brief was to design and build software that a plant maintenance team could plausibly use, using SAIL Bhilai Steel Plant's general kind of departmental structure as a realistic backdrop rather than as an official, plant-approved dataset.
+
+2.2 Vision and Mission
+
+The vision behind the work is straightforward: apply the same discipline used in production software engineering — typed contracts, tested code, database level authorization, auditable history — to a genuinely useful industrial problem, rather than to a toy example. The mission, in practice, was to end up with a system that a maintenance team could trust with real operational data, precisely because access, history, and secrets are handled correctly from the start rather than bolted on afterward.
+
+2.3 Organizational Structure
+
+The application recognizes two roles, and the difference between them is deliberate rather than arbitrary:
+
+| Role       | What they are responsible for                                                                                             |
+|------------|-----------------------------------------------------------------------------------------------------------------------------|
+| Officer    | Owns machine master data across every department they are authorized for; can archive/retire machines; sees archived records; can pull cross-department reports. |
+| Supervisor | Works inside exactly one assigned department; keeps the operational records current — installed parts, maintenance, repairs — but does not create machines or see archived history. |
+
+Splitting the roles this way keeps "who owns the asset register" (Officer) separate from "who does the day-to-day operational recording" (Supervisor), and that split is what the RLS policies in PostgreSQL actually encode — it is not a convention the frontend merely follows.
+
+Table 2: Officer and Supervisor Permission Matrix
+
+| Capability                                             | Officer | Supervisor              |
+|-----------------------------------------------------------|:-------:|:-------------------------:|
+| View machines, parts, maintenance, repairs, reports        |   Yes   | Yes (own department only) |
+| Choose among several authorized departments                |   Yes   |            No             |
+| Create, edit, archive, or retire a machine                  |   Yes   |            No             |
+| Add or edit installed parts                                 |   Yes   |           Yes             |
+| Create plans and log maintenance                            |   Yes   |           Yes             |
+| Report and update repairs                                    |   Yes   |           Yes             |
+| View archived (retired) records                              |   Yes   |            No             |
+| Export report data                                            |   Yes   | Yes, scoped to own dept.  |
+| Change their own role or department                          |   No    |            No             |
+
+2.4 Product and Service
+
+What the project actually delivers, as a product, is one deployable web application rather than a bundle of separate tools — there is no separate reporting tool, no separate spreadsheet import step, no manual reconciliation between "the machine list" and "the maintenance log," because they are the same underlying database. In service terms, this single application gives an Officer or Supervisor:
+
+- A live machine register they can search, filter, and drill into.
+- A parts screen tied to the specific machine it belongs to, with replacement history rather than just a current snapshot.
+- A maintenance workspace that keeps "what's planned" and "what's done" visibly distinct, with due-soon/overdue flags computed the same way everywhere.
+- A repair workspace that captures the full incident, not just a free-text note — problem, diagnosis, resolution, downtime, and photos.
+- A dashboard and report screen scoped automatically to what that user is allowed to see, with CSV export for anything they can view.
+- Image handling for machines, parts, and repairs that never exposes a Cloudinary credential to the browser.
+
+CHAPTER III — VOCATIONAL TRAINING ACTIVITIES
+
+3.1 Description of Activities
+
+Work began with a close reading of the existing repository rather than a blank slate: the routes already registered, the pages already stubbed out, the shared UI components already in place, and the roadmap documents that described what "done" meant for each page. From there, the frontend was completed page by page — machine register and forms, parts, maintenance, repairs, reports, dashboard, authentication screens, profile, and the not-found/unauthorized states — all running against a typed in-memory mock data layer so the interface could be reviewed and accepted before any database schema was committed to.
+
+Only after that frontend was accepted did the work move to the backend: the schema was written as a sequence of versioned SQL migrations covering profiles, departments, machines, machine parts, part replacements, maintenance plans and records, repairs, technicians, attachments, and audit logs. Supabase email/password authentication was wired in, and RLS policies were written to enforce exactly the role/department matrix from Table 2. The final stretch of activity replaced every mock-data call with a real Supabase query, added the Cloudinary Edge Functions for signed image uploads, and ran a round of security verification — checking RLS with negative test cases, scanning the production bundle for leaked secrets, and confirming CORS behaviour against the live functions.
+
+3.2 Skills Developed
+
+- Building typed, accessible React/TypeScript components and forms, with React Hook Form and Zod handling validation.
+- Client-side routing with Wouter, including the ordering rules needed so a static route like `/machines/add` is not swallowed by a dynamic `/machines/:id` route.
+- Designing a relational schema with proper constraints, triggers, and derived views, and writing PostgreSQL Row Level Security policies that actually enforce a role/department model.
+- Working with Supabase end-to-end: Auth, the generated Postgres types, Edge Functions, and the CLI for migrations and deployment.
+- Designing a signed-upload flow for a third-party media service (Cloudinary) that never lets a secret reach the browser.
+- Running a full quality gate — formatting, linting, strict type-checking, unit/component tests, and a production build — as a habitual step rather than an afterthought.
+- Writing verification scripts that exercise the live system's RLS and Edge Functions directly, instead of trusting source-code review alone.
+
+3.3 Challenges Faced
+
+The first real challenge was resisting the temptation to conflate related- but-different concepts: a maintenance *plan* is not the same as a maintenance *record*, and a machine's status should not be something a user sets by hand on five different screens — it has to be *derived* from whichever maintenance or repair record is currently open, with repairs taking priority over maintenance. Getting that rule defined once and reused everywhere took more thought than writing the individual screens did.
+
+The second challenge was keeping frontend convenience from quietly becoming a security hole. A role switcher was added to the UI early on to make reviewing Officer/Supervisor screens easier — but that switcher had to be treated as strictly preview-only from day one, because the actual authorization is decided by Supabase Auth plus RLS, not by whatever the switcher currently shows. The third challenge was the image pipeline itself: a browser cannot be trusted to hold a Cloudinary API secret, so every signed upload, every finalize step, and every delete had to be pushed into an Edge Function that checks the caller's identity, role, department scope, and the target entity before it ever talks to Cloudinary.
+
+3.4 Achievements and Contributions
+
+By the end of the project the application covers the full loop from machine registration through to repair resolution, with a consistent due-date rule, a derived (not manually toggled) machine status, archive-instead-of-delete history, an append-only audit trail, and department-aware reporting — all backed by a real PostgreSQL schema and RLS, not a mock layer.
+
+A genuinely useful side-effect of the security verification pass was that it found real, live misconfigurations rather than only theoretical ones: some database functions had broader default execute permissions than intended, the CORS allow-list for the Edge Functions had never actually been set as a secret (so every browser call would have been silently blocked once wired up), and public self-registration was briefly enabled in a way that contradicted the intended closed-account model. Finding and fixing these through live testing, rather than assuming the source code was enough, was one of the more valuable outcomes of the project.
+
+3.5 Learning Outcomes
+
+The clearest lesson from this project is that a good-looking screen is not the hard part of building operational software. The hard part is deciding who owns a piece of data, what state it can legally be in, how that state changes over time, and what happens to the record when it is no longer active. Getting those decisions right — and then testing them against the live system rather than trusting the code to be correct — mattered far more to the outcome than any individual component or page.
+
+CHAPTER IV — METHODOLOGY
+
+4.1 Project Overview
+
+The project deliberately built the interface before the database. Every page was completed and reviewed against typed, in-memory mock data first; the Supabase schema was designed only once that interface had settled, so the tables reflect what the accepted screens actually required rather than a guess made in advance. That ordering is the project's single biggest methodological decision, and it shows up in almost every other choice described in this chapter.
+
+[Figure 1: Frontend-first, backend-later development sequence]
+[image: figures/png/figure-1-development-sequence.png]
+
+4.2 Research Design or Approach
+
+The approach was requirements-driven rather than technology-driven: features were grouped into machine registration, parts, maintenance, repairs, reports, authentication/profile, notifications, image handling, and error/ edge-case screens, and each group had to reach a working, tested state before the next major phase began. Non-functional concerns — responsiveness, accessibility, strict typing, and security — were treated as requirements in their own right rather than as polish applied at the end.
+
+The resulting data model separates *master* data from *operational history*. A machine is the one master record; installed parts, maintenance plans and records, repairs, attachments, and audit events are all records that refer back to a machine (or to each other) rather than duplicating its details.
+
+[Figure 2: System architecture and request boundaries]
+[image: figures/png/figure-2-system-architecture.png]
+
+The only credential the browser ever holds is the Supabase publishable key plus the signed-in user's own JWT; anything that needs a service-role key or a Cloudinary secret is pushed into the Edge Function layer, which the browser can call but never inspect.
+
+4.3 Data Collection Methods
+
+No confidential plant data was used at any point. The domain was modelled from the project's own roadmap documents, from realistic hypothetical scenarios (a motor overheating, a conveyor belt due for inspection, a part reaching end-of-life), and from repeatedly walking through each screen as a user would, to see where the model didn't hold up. The department list is built from publicly available, general information about a large steel plant's structure, used purely as a stand-in until an official list is supplied — it is explicitly marked in the project documentation as pending approval.
+
+4.4 Data Analysis Techniques
+
+The system relies on deterministic, rule-based logic rather than any predictive or machine-learning technique:
+
+- Due-date logic: every maintenance date falls into "upcoming," "due soon," or "overdue," using one shared 15-day due-soon threshold so the dashboard, the maintenance list, and a machine's own detail page never disagree.
+- Derived machine status: a machine's status is computed from whichever maintenance or repair record on it is still open, with an open repair outranking an open maintenance record; once nothing is open, the machine reverts to active.
+- Downtime analysis: every repair captures downtime in hours, so repair history can be filtered and reviewed for operational impact.
+- Department-scoped analysis: reports and lists can be filtered by department for an Officer, while a Supervisor's results are always restricted to their one assigned department by RLS, not by a UI filter.
+- Audit analysis: every meaningful change is written to an append-only audit log, so "what happened and who did it" can be reconstructed later.
+
+[Figure 3: Machine-centred data model]
+[image: figures/png/figure-3-data-model.png]
+
+Because a child record refers back to its parent machine rather than carrying a separate copy of the department or archive flag, a department-scoped read of parts, maintenance, or repairs is automatically consistent with what that same user could see on the machine register itself.
+
+[Figure 4: Officer vs. Supervisor access model]
+[image: figures/png/figure-4-access-model.png]
+
+[Figure 5: Maintenance and repair lifecycle states]
+[image: figures/png/figure-5-lifecycle-states.png]
+
+(The two lifecycles are drawn as separate state machines on purpose: they share state *names* — "In progress", "Completed", "Cancelled" — but a maintenance record and a repair record each move through their own independent lifecycle.)
+
+A machine's overall status is a function of whichever of these state machines currently has an open (non-terminal) record on that machine, with a repair state taking priority whenever both exist at once.
+
+4.5 Ethical Considerations
+
+The system follows a "least privilege by default" principle: there is no public sign-up path, no social login, and no in-app way for a user to grant themselves a different role — role and department scope live in a protected profile row that the ordinary data API will not let a user edit directly. Every secret that would let someone bypass this (a Supabase service-role key, a Cloudinary API secret) is kept strictly server-side, never placed in a `VITE_*` environment variable, source file, or response body the browser can read.
+
+The design is also deliberately non-destructive: records are archived or voided rather than deleted, on the reasoning that operational history — "this machine was retired," "this repair was cancelled" — is itself evidence that should not simply disappear. All data used during development was fictional test data; no real personnel records, passwords, or genuine plant information were used or published.
+
+[Figure 6: Cloudinary image upload sequence]
+[image: figures/png/figure-6-image-upload-sequence.png]
+
+The finalize step deliberately re-checks Cloudinary's own record of the file rather than trusting whatever the browser claimed about it — a browser could lie about a file's declared type, but it cannot alter what Cloudinary itself reports back.
+
+4.6 Limitations
+
+The methodology assumes the department structure and the machine technical- specification fields will eventually be signed off by the actual organization; until then, both remain provisional by design. Testing is strongest at the level of shared utilities (due-date logic, status derivation), the database layer (constraints, RLS, live verification scripts), and the build/lint/type gates; broader page-level and accessibility regression coverage is an acknowledged area to expand, particularly now that the UI talks to the real backend instead of the mock layer it was originally built against.
+
+CHAPTER V — IMPLEMENTATION
+
+5.1 Development Environment
+
+The whole project lives in a single Git repository: the active frontend under `frontend/`, and the Supabase project configuration, migrations, and Edge Functions under `supabase/`. Development used a standard laptop/desktop setup — a code editor, Node.js and pnpm for package management, Git for version control, and the Supabase CLI for talking to the one hosted Supabase project used throughout the build. Because Docker/Podman were not available in the working environment, commands that normally spin up a local Postgres/Auth stack (`supabase start`, `db reset`, `functions serve`) could not be used; migrations and function deploys went straight to the live, linked project instead, and were treated with the same caution as a production system for that reason.
+
+As a browser-based application, the system itself has no special hardware requirement beyond a modern browser and an internet connection; the only non-trivial requirement is access to the two managed cloud services (Supabase and Cloudinary) that back it.
+
+5.2 Project Execution
+
+Table 3: Technology Stack and Why Each Piece Was Chosen
+
+| Technology                         | Used for                                                        | Why it was chosen                                       |
+|---------------------------------------|---------------------------------------------------------------------|-------------------------------------------------------------|
+| React 19 + TypeScript                 | Component-based UI with compile-time type safety                    | Reusable, statically checked components across many pages    |
+| Vite                                   | Dev server and production bundling                                   | Fast local iteration, simple static-hosting output            |
+| Tailwind CSS + shadcn/Radix UI        | Layout, theming, forms, dialogs, accessible primitives               | Consistent look and accessibility without rebuilding basics    |
+| Wouter                                 | Client-side routing                                                   | Small, simple router sufficient for a single-role-per-view app|
+| React Hook Form + Zod                  | Form state and schema validation                                     | Keeps validation rules typed and close to the form itself      |
+| TanStack Query                         | Server-state caching and invalidation                                 | Consistent cache keys per entity/scope, avoids duplicate fetches|
+| Supabase Auth + PostgreSQL             | Authentication and relational storage                                 | Managed backend with database-enforced authorization (RLS)     |
+| Supabase Edge Functions                | Cloudinary signing, finalizing, deleting                              | Keeps every secret and privileged check off the browser         |
+| Cloudinary                             | Image storage/delivery for machines, parts, repairs                   | Managed media lifecycle instead of self-hosted storage          |
+| Vitest, Testing Library, Playwright    | Unit, component, and browser-level tests                              | Confidence at more than one layer of the application             |
+
+Figure 7 shows the same stack as a collage of the actual project logos, grouped into the four bands the table implies: the interface layer that renders a request, the state layer that caches and validates it, the backend layer that authorizes and stores it, and the tooling band that keeps all three verifiable. Figure 7(b) is the same set of logos as a plain mosaic, for use on a cover page or a section divider.
+
+[Figure 7: Technology stack, grouped by layer]
+[image: figures/png/figure-7-technology-stack.png]
+
+Implementation proceeded in nine broad steps:
+
+1. Frontend foundation — reviewed existing routes/components, standardized shared states (loading, empty, error, confirmation, list, page section).
+2. Machine module — register/detail/add/edit screens, archive behaviour, image tab, activity history, filters, responsive layout.
+3. Operational modules — installed parts, maintenance plans/records, and repairs, each with search, filters, forms, and status transitions.
+4. Reports and system screens — dashboard indicators, report previews, export, authentication/recovery, profile, notifications, not-found and unauthorized states.
+5. Backend schema — versioned migrations for every entity, plus constraints, indexes, triggers, derived views, and audit behaviour.
+6. Authentication and authorization — Supabase email/password Auth, protected profile rows, RLS policies matching Table 2.
+7. Data-layer cutover — every page moved from the mock repository to typed Supabase query/mutation modules and their mappers.
+8. Image lifecycle — Edge Functions for signing, finalizing, and deleting Cloudinary assets, each re-validating access and metadata.
+9. Verification and hardening — formatting, lint, strict type-check, tests, production build, plus live RLS/CORS/secret-leak verification scripts.
+
+5.3 Timeline
+
+Table 4: Phase-wise Implementation Timeline
+
+| Phase | Focus                                                              | What it produced                                                            |
+|-------|------------------------------------------------------------------------|----------------------------------------------------------------------------------|
+| 0-1   | Repository baseline, quality tooling, shared UI patterns              | Formatting/lint/test/typecheck gates, reusable shared components                  |
+| 2-2D  | Machine forms/detail, department scoping                              | Complete machine register with department-aware Officer view                       |
+| 3     | Installed parts                                                       | Parts screens with replacement history                                            |
+| 4     | Maintenance                                                            | Plans vs. records, due-soon/overdue logic                                          |
+| 5     | Repairs                                                                | Repair lifecycle, downtime, image evidence                                        |
+| 6-7   | Reports, dashboard, auth, profile, accessibility, responsive polish    | Accepted, frozen frontend contract                                                 |
+| 8-10  | Supabase foundation, schema, Auth, RLS                                | Live database and authorization layer                                             |
+| 11    | Supabase data-layer cutover                                            | Every page reading/writing through real Supabase modules                          |
+| 12    | Cloudinary Edge Functions                                              | Secure sign/finalize/delete + a manual reconciliation script                        |
+| 13    | Security and deployment readiness                                      | Verification evidence, documented open risks, staging/production checklist        |
+
+5.4 Resource Allocation
+
+Table 5: Resources Used During Development
+
+| Resource                            | Role in the project                                                         |
+|----------------------------------------|-----------------------------------------------------------------------------|
+| Developer workstation + editor        | Writing, running, and debugging the application locally                     |
+| Node.js and pnpm                       | Installing dependencies, running scripts, tests, and builds                  |
+| Git                                     | Tracking every change and preserving project history                        |
+| Supabase project (hosted)              | Auth, PostgreSQL, RLS, migrations, and Edge Function hosting                 |
+| Cloudinary account (non-production)    | Testing upload, replace, delete, and reconciliation flows                     |
+| Fictional test data/accounts            | Exercising every workflow and role without touching real plant or personal data |
+
+5.5 Challenges Faced
+
+| Problem                                                             | How it was addressed                                                                             |
+|-------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------|
+| Screens could each compute "due soon" differently.                       | Centralized the 15-day due-soon rule in one shared utility, reused everywhere.                              |
+| Manual status flags drift out of sync with actual open work.              | Machine status is derived from open maintenance/repair records, computed the same way front and back.       |
+| A UI role switcher could look like it grants access.                       | Documented and treated as preview-only; real access comes from Auth + RLS regardless of the switcher.        |
+| The browser cannot be trusted with Cloudinary secrets.                    | All signing/finalizing/deleting moved into Edge Functions that never expose the secret.                       |
+| Deleting a record destroys operational history.                            | Archive/void flags plus an append-only audit log replace hard deletes.                                       |
+| Default database permissions were broader than the design intended.        | Explicit revokes/grants added and re-verified with live negative-case tests.                                  |
+
+5.6 Success Factors
+
+The frontend-first sequence meant the schema was designed against a settled, reviewed interface instead of a guess, which avoided a class of rework that would otherwise have followed a late UI change. Strict TypeScript, reusable shared components, and versioned migrations kept the codebase consistent as it grew across thirteen phases, and treating security verification as a live, testable activity — rather than a one-time code review — is what actually caught the real misconfigurations described in Chapter III.
+
+5.7 Lessons Learned
+
+Perhaps the clearest lesson is that correctness has to be checked at more than one layer. A form can validate perfectly and still let unauthorized data through if the database behind it does not also enforce the rule. A schema can be perfectly normalized and still confuse users if the interface does not make the difference between "planned" and "done" obvious. And a line of source code can look secure and still be wrong in production if a cloud setting (CORS, a default grant, a signup toggle) was never actually checked against the live, deployed system.
+
+5.8 Application Screens and Their Functions
+
+The application is a single-page app of twenty-eight registered routes, which resolve to fourteen distinct screens plus their add/edit forms. This section walks through each one in the order a user meets it, and every screen is accompanied by an annotated figure: the mock shows the layout, and the numbered legend printed beneath it explains what each region of that screen does. Taken together, Figures 8 to 21 are a complete visual specification of the delivered interface.
+
+Three structural decisions are visible on every screen and are therefore stated once here rather than repeated fourteen times. First, a persistent left navigation groups the routes into Overview, Assets, Operations, Analytics, and Account, so a user always knows which of the five areas they are in. Second, a top bar carries the department currently in scope, which is the single most important piece of context in the whole application — every count, list, and report below it is filtered to that department. Third, every list screen is built from the same shared components (page header, search-and-filter toolbar, table or responsive card list, pagination, and the empty/loading/error states), so a filter learned on one register behaves identically on the next.
+
+Table 7: Screen and Route Inventory of the Application
+
+| Screen                        | Route(s)                                                        | Figure |
+|----------------------------------|-------------------------------------------------------------------|--------|
+| Sign in                          | /login                                                            | 8      |
+| Password recovery                | /forgot-password, /reset-password                                 | 8      |
+| Department selection             | /departments                                                      | 9      |
+| Dashboard                        | /dashboard, /                                                     | 10     |
+| Machine register                 | /machines                                                         | 11     |
+| Machine detail                   | /machines/:id                                                     | 12     |
+| Machine add / edit               | /machines/add, /machines/:id/edit                                 | 13     |
+| Installed parts register         | /parts                                                            | 14     |
+| Part detail                      | /parts/:id                                                        | 15     |
+| Part add / edit                  | /parts/add, /parts/:id/edit                                       | 13     |
+| Maintenance records and plans    | /maintenance                                                      | 16     |
+| Maintenance record detail        | /maintenance/:id                                                  | 17     |
+| Maintenance add / edit           | /maintenance/add, /maintenance/:id/edit                           | 13     |
+| Maintenance plan add / edit      | /maintenance/plans/add, /maintenance/plans/:id/edit               | 16     |
+| Repair register                  | /repairs                                                          | 18     |
+| Repair detail                    | /repairs/:id                                                      | 19     |
+| Repair add / edit                | /repairs/add, /repairs/:id/edit                                   | 13     |
+| Reports centre                   | /reports                                                          | 20     |
+| Notifications                    | /notifications                                                    | 21     |
+| Profile                          | /profile                                                          | 21     |
+| Access denied                    | /unauthorized                                                     | 21     |
+| Not found                        | any unmatched route                                               | 21     |
+
+5.8.1 Sign in, and password recovery
+
+The sign-in screen is the only unauthenticated entry point in the application. It accepts an email address and a password, which Supabase Auth verifies; the page itself never sees a credential store. A failed attempt returns one generic message and clears the password field, so a wrong email address cannot be distinguished from a wrong password by trying both. What the screen deliberately does not offer is as important as what it does: there is no sign-up link and no social login, because accounts are created by an operator running a bootstrap script, which means no visitor can create a role for themselves. Two sibling routes complete the flow — /forgot-password sends a one-time recovery email, and /reset-password consumes that link and sets a new password. The recovery route intentionally skips the usual profile and active-account checks, because a recovery link *is* a session: running it through the normal authorization path would sign the user out before they could choose a new password.
+
+[Figure 8: Screen — sign in]
+[image: figures/png/figure-8-screen-sign-in.png]
+
+5.8.2 Department selection
+
+Because every figure in the application is scoped to one department, the user must choose that scope before anything else is meaningful. This screen presents one card per authorized department, each with its code and machine count, and explains why the gate exists instead of silently redirecting. The card list is returned by the department query itself, which Row Level Security has already filtered — so an Officer sees the set of departments they are authorized for, a Supervisor sees exactly one, and no amount of URL editing produces a department outside that set. The chosen department is remembered for the session, and the top bar makes it switchable from every subsequent screen.
+
+[Figure 9: Screen — department selection gate]
+[image: figures/png/figure-9-screen-department-select.png]
+
+5.8.3 Dashboard
+
+The dashboard answers the questions a shift supervisor asks first, as eight counts over one department: total machines, then the active, under-maintenance, and under-repair split, then services due within the fifteen-day window, already overdue services, and machines that are inactive or retired. The counts come from PostgreSQL views rather than being recomputed in the browser, and the due-soon window is the single shared rule used everywhere else in the system, which is what guarantees the dashboard cannot disagree with the maintenance list. Each tile is also a link: choosing "Overdue" opens the machine register already filtered to overdue machines, with that filter written into the URL so the drill-down survives a refresh or being shared. Below the tiles, four quick actions cover the most frequent tasks — add a machine, log maintenance, report a repair, open the reports centre — and the "Add machine" card is simply not rendered for a Supervisor, who has no permission to create one.
+
+[Figure 10: Screen — dashboard]
+[image: figures/png/figure-10-screen-dashboard.png]
+
+5.8.4 Machine register
+
+The machine register is the master list from which the rest of the application hangs. Each row carries a machine's code, name, type, location, derived status, and next service date, with overdue dates called out inline. The shared toolbar provides free-text search across code and name, a filter panel covering status, the due-soon and overdue windows, and department for an Officer working across several, plus sortable columns and a CSV export that writes exactly the rows in scope. Active filters appear as removable chips and live in the URL, so a filtered register can be bookmarked or sent to a colleague without losing its state. Paging happens on the server with a stable tie-breaker in the sort order, which is what stops a row being skipped or repeated between pages, and on a narrow screen the same rows re-render as stacked cards so no column is lost to horizontal scrolling.
+
+[Figure 11: Screen — machine register]
+[image: figures/png/figure-11-screen-machine-register.png]
+
+5.8.5 Machine detail
+
+The machine detail screen turns one row of the register into that machine's whole history, organized as six tabs. Overview holds the master data, grouped into identity, technical ratings, location, and status/dates exactly as the entry form groups them. Parts lists the components currently fitted; Maintenance lists the plans and records against the machine; Repairs lists its incidents; Image shows the machine photograph; and Activity shows the append-only audit trail of who changed what and when. Above the tabs, a four-value strip answers the questions asked most often — installation date, last maintenance, next maintenance, and department — without opening a tab at all, and the header carries the record-level actions. Archiving is deliberately not deletion: the action opens a confirmation dialog, retires the machine out of the active register with audit metadata attached, and then offers a "Restore" action in its place, because the fact that a machine was retired is itself operational history.
+
+[Figure 12: Screen — machine detail]
+[image: figures/png/figure-12-screen-machine-detail.png]
+
+5.8.6 The entry forms
+
+Every entity in the system — machine, part, maintenance record, maintenance plan, repair — is created and edited through a single form component per entity, mounted on two routes: an /add route that opens it empty and an /:id/edit route that opens it pre-filled. Serving both from one component is what keeps validation from drifting between creating and editing a record. Figure 13 shows the machine form as the representative case; the others follow the same pattern. Fields are grouped in the order the detail page displays them, required fields are marked, dates use a picker, and the department is fixed to the caller's scope rather than being freely typed. Validation is schema-driven and reported inline against the field that failed, and the same uniqueness and range rules are enforced a second time by database constraints — so a form bypassed by a script still cannot write a bad row. Where a form accepts an image, the uploader requests a short-lived signature from an Edge Function, uploads straight to Cloudinary, and then has the server re-validate the file's real format and size before the attachment row is written.
+
+[Figure 13: Screen — add / edit machine form]
+[image: figures/png/figure-13-screen-machine-form.png]
+
+5.8.7 Installed parts register and part detail
+
+The parts register lists the components fitted to machines in the department, with the parent machine, the fitted position, the category, the replacement due date, and a derived state of in-service, due soon, overdue, or replaced. Search covers part code, name, serial number, and parent machine. Because a part row refers back to its machine rather than carrying its own copy of the department, a department-scoped read of parts is automatically consistent with the machines the same user is allowed to see. This module is also where the role split is clearest: a Supervisor cannot create a machine but can add and edit parts, because the permission model is per action, not per screen.
+
+The part detail screen adds the piece a spreadsheet usually loses — the replacement history. Alongside the component's identity and its fitment, it shows every previous replacement newest first, with the old and new serial numbers, the reason, the technician, and the cost. That log is what makes a recurring failure visible: three bearings on the same drive end in eighteen months is a design problem, not three separate incidents. Removing a part voids the row with the acting user and a reason attached and offers a restore action; the replacement rows are never deleted, because they are the component's service evidence.
+
+[Figure 14: Screen — installed parts register]
+[image: figures/png/figure-14-screen-installed-parts.png]
+
+[Figure 15: Screen — part detail and replacement history]
+[image: figures/png/figure-15-screen-part-detail.png]
+
+5.8.8 Maintenance: records and plans
+
+The maintenance screen carries the central modelling decision of the whole project on its face, as two tabs. The Records tab lists maintenance that has been scheduled or performed — the machine, the type (preventive, predictive, or corrective), the description, the technician, the scheduled date, and a lifecycle status. The Plans tab lists recurring schedules instead: machine, task, interval in days, last run, and next due. Keeping them apart is what stops a plan being mistaken for completed work, which is the single most common failure of a paper-register system. Both tabs share one URL, so the chosen tab, the filters, and the page number all survive a refresh, and both use the same fifteen-day due-soon rule to flag rows.
+
+The record detail screen shows the record's status and due tracking, its assignment and cost, and the work itself — with the planned description kept separate from the findings and the actions taken, which are expected only once the record is completed. The header offers exactly those transitions that are legal from the record's current state, so the screen cannot be used to fabricate an illegal jump through the lifecycle, and an activity list beneath shows every status change, reschedule, and reassignment with its acting user and timestamp.
+
+[Figure 16: Screen — maintenance records and plans]
+[image: figures/png/figure-16-screen-maintenance.png]
+
+[Figure 17: Screen — maintenance record detail]
+[image: figures/png/figure-17-screen-maintenance-detail.png]
+
+5.8.9 Repairs
+
+The repair register treats a breakdown as a workflow rather than a note. Six summary tiles run across the whole lifecycle — reported, in progress, waiting for parts, completed, cancelled — and add the total recorded downtime, which is the number that makes the operational cost of breakdowns visible at a glance. "Waiting for parts" is a first-class state on purpose: a repair blocked on a spare is a different situation from one being actively worked, and collapsing the two hides exactly the delay a manager needs to see. Filters go beyond status to machine, assignee, whether downtime has been recorded, and a date range over the reported, started, or completed date.
+
+The repair detail screen keeps the incident as first reported — machine, reporter, timestamps, and the problem in the reporter's own words — separate from the diagnosis, the resolution, and the parts consumed, so a recurring root cause stays searchable rather than being buried in one free-text field. Downtime in hours is captured on the record itself, which is what feeds the downtime report. Alongside this, a gallery holds photographic evidence uploaded through the signed Edge Function flow of Figure 6; deleting an image removes both the Cloudinary asset and its attachment row, so the two never drift apart.
+
+[Figure 18: Screen — repair register]
+[image: figures/png/figure-18-screen-repairs.png]
+
+[Figure 19: Screen — repair detail with photographic evidence]
+[image: figures/png/figure-19-screen-repair-detail.png]
+
+5.8.10 Reports centre
+
+The reports centre offers seven report definitions over the department in scope: the machine register, department asset counts, maintenance history, due and overdue maintenance, repair history, downtime per machine, and installed parts. Department asset counts is Officer-only and simply does not render for a Supervisor, which is the same per-action permission model applied to a read. Each report carries its own free-text search and date-range filters, and the chosen report plus its filters live in the URL like every other list. The preview *is* the report: the table on screen is the exact result set, and CSV export re-runs the same scope-filtered query, so a downloaded file can never contain a department the caller is not allowed to read.
+
+[Figure 20: Screen — reports centre]
+[image: figures/png/figure-20-screen-reports.png]
+
+5.8.11 Notifications, profile, and the guard screens
+
+Notifications is a derived view rather than an inbox: it recomputes, from live data and within the chosen department, the maintenance that is overdue, the services falling inside the due-soon window, the parts past their replacement date, and the repairs blocked waiting for parts. Nothing is stored, so nothing can go stale. Profile shows the signed-in identity — name, email, position, department, role — as read-only, because role and department live in a protected row that the ordinary data API will not let a user edit; only the password can be changed from here. Finally, two guard screens close the route space. The unauthorized screen states plainly that the refusal came from the database, which is the honest description: Row Level Security, not a hidden button, is what blocked the request. The not-found screen catches any address that matches no registered route, which the routing manifest and its test make a reliable outcome rather than a half-loaded page.
+
+[Figure 21: Screen — notifications, profile, and guard screens]
+[image: figures/png/figure-21-screen-account-and-guards.png]
+
+CHAPTER VI — RESULTS AND DISCUSSION
+
+6.1 Presentation of Results
+
+The finished application covers the full operational loop described in Chapter I: register a machine, track what's fitted to it, plan and log its maintenance, report and resolve its repairs, attach photo evidence, and review or export the result — all gated by role and department. Every page reads and writes through a typed Supabase data-access layer rather than talking to the database directly, and the underlying schema enforces the same rules the interface presents.
+
+| Objective (from Table 1)        | Result observed in the finished system                                                                   |
+|-------------------------------------|-----------------------------------------------------------------------------------------------------------|
+| One record per machine              | Machine records carry identity, department, manufacturer/model/serial, capacity, location, and status       |
+| Part and replacement history        | Installed parts are tied to their machine and keep a replacement history rather than a single snapshot        |
+| Plan vs. record separation          | Plans and completed records are separate tables; due-soon/overdue states are computed the same way everywhere |
+| Repair workflow                     | Repairs capture problem, diagnosis, resolution, dates, technician, downtime, remarks, and images                |
+| Role/department restriction         | RLS enforces Officer/Supervisor and department scope regardless of which client is asking                       |
+| Non-destructive history             | Archive/void flags and an insert-only audit log are in place across every operational entity                     |
+| Scoped reporting/export             | Report previews and CSV export respect the same scope RLS already enforces on reads                             |
+
+6.2 Interpretation of Results
+
+The most consistent theme across the finished system is that a rule defined in one place is more reliable than the same rule repeated in five places. Machine status is not a field a user sets — it is derived from whatever maintenance or repair record is currently open, with repairs taking precedence, and that derivation happens identically whether the dashboard, the machine detail page, or a report is asking. The same is true of the due-soon window: because it lives in one shared utility, the dashboard, the maintenance list, and an individual machine's detail tab cannot disagree about whether a task is "due soon" or not.
+
+On the security side, the results support a genuine defense-in-depth picture rather than a single point of enforcement. The interface disables or hides actions a user is not permitted to take, which is good for usability, but the actual restriction sits in PostgreSQL RLS, so a request that bypasses the UI entirely still gets refused at the database. A user's own profile — including their role and department scope — cannot be edited through the ordinary data API, which closes off the obvious self-escalation path. Cloudinary credentials never reach the browser at all: an Edge Function checks the caller's identity, role, department, and target entity before it issues a signature, and checks Cloudinary's own reported file metadata again at finalize time, rather than trusting whatever the browser claimed.
+
+6.3 Comparison with Objectives
+
+Table 6 sets the verification work performed during the project against the objectives originally stated in Table 1.
+
+Table 6: Verification Evidence Collected During the Project
+
+| Area checked                                                        | Outcome                                                                                | What still needs attention                                          |
+|--------------------------------------------------------------------------|--------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|
+| Formatting, linting, strict type-checking, unit tests, build             | Passing repeatedly across phases                                                            | Should be rerun once more after any final UI adjustment                     |
+| Database constraints, derived status, due-date logic                     | Passed live smoke checks against the real schema                                            | A full local reset/rebuild workflow is blocked without Docker available     |
+| RLS and role matrix (Officer, Supervisor, anonymous, disabled account)   | Passed, including negative cases such as cross-department access attempts                    | Authenticated end-to-end UI testing against real accounts is still pending  |
+| Cloudinary sign/finalize/delete lifecycle                                | Passed for machine-image replace and repair multi-image flows                                | No automatic retry yet if a finalize step fails partway through             |
+| Secret exposure, CORS, and bundle scanning                                | No secrets found in the production bundle or in Edge Function responses; CORS misconfiguration found and fixed | Final production URL allow-list still needs to be set at deployment time    |
+| Responsive layout and accessibility                                        | Automated keyboard/semantic checks pass; known gaps are documented                            | No full manual screen-reader pass has been performed yet                     |
+
+Measured against Table 1's nine objectives, the core functional ones — asset registration, part history, maintenance planning, repair tracking, role/department restriction, non-destructive history, and scoped reporting — are all substantially met and backed by the evidence above. The two objectives still open are tied directly to production readiness (an officially approved department master, and a fully automated Cloudinary recovery path), and both are carried forward honestly as future work in Chapter VIII rather than claimed as finished.
+
+6.4 Discussion of Key Findings
+
+The most important finding is really a design principle confirmed in practice: centralizing a rule (due-soon logic, derived status, archive behaviour, role/department scope) prevents the kind of quiet disagreement between screens that fragmented spreadsheets and paper registers suffered from in the first place — the exact problem the project set out to solve.
+
+A second finding is that client-side validation and server-side enforcement are not substitutes for each other; they solve different problems. Client-side checks make the interface pleasant and catch obvious mistakes early. Only database constraints and RLS actually stop an unauthorized or malformed write from happening, regardless of which client is asking — and the project's real value came from building both, rather than assuming one implies the other.
+
+6.5 Limitations and Future Directions
+
+The clearest next steps are: get the department master formally approved by the organization it models, get the machine technical-specification fields signed off by engineering so that profile can actually be wired into the UI, stand up a genuine staging environment separate from the one live Supabase project used so far, and replace the manual Cloudinary reconciliation script with an automated retry/compensation mechanism. Beyond that, natural extensions include richer end-to-end test coverage, an accessibility audit, and performance testing against a realistic data volume; further out, spare-parts inventory, scheduled notifications, and mobile-friendly field capture are reasonable directions, each of which should be built on top of the same scoped-authorization and audit principles already in place.
+
+CHAPTER VII — LEARNING OUTCOME
+
+7.1 Summary of Findings
+
+The project produced a working, role-aware asset and maintenance application whose main design commitments — one authoritative machine record, derived status, database-enforced authorization, and non-destructive history — held up under both functional review and live security testing. It also produced direct evidence that assumptions about a deployed system's configuration (CORS, default grants, signup settings) need to be tested against the real, live environment rather than inferred from source code alone.
+
+7.2 Achievement of Objectives
+
+Of the nine objectives set out in Chapter I, seven are substantially achieved and demonstrated with working code and passing verification; the remaining two — official department approval and full production readiness — are explicitly scoped as future work rather than glossed over, which was itself a deliberate choice about how to report progress honestly.
+
+7.3 Implications and Recommendations
+
+Were this system to move toward real deployment, the sponsoring organization would need to formally approve the department master, identify data owners for each department, provision a genuine staging/production split, put a secret-rotation and backup/restore routine in place, and give end users a short briefing on the difference between a maintenance plan, a completed maintenance record, a repair, and an archived (retired) entry — distinctions the system enforces but a new user would not necessarily infer on sight.
+
+7.4 Future Scope
+
+Beyond the immediate roadmap in section 6.5, the same architecture could reasonably be extended to cover approved technical profiles for equipment like conveyors, a proper spare-parts inventory workflow, barcode/QR-based machine lookup on the shop floor, scheduled due-date notifications and report delivery, and telemetry ingestion from connected equipment — each of which should be layered on top of the existing scoped-authorization and audit model rather than treated as a reason to loosen it.
+
+7.5 Personal Reflections
+
+Working through this project end to end — from an incomplete frontend, to an accepted interface, to a real database with real authorization rules — was a much more concrete lesson in software engineering than any individual assignment could have been. The part that stayed with me most was discovering, through live testing rather than a code read-through, that a setting I assumed was already correct (the Edge Functions' CORS allow-list) was actually silently broken; it reinforced that verification has to touch the running system, not just the code that produced it.
+
+CHAPTER VIII — CONCLUSION AND FUTURE SCOPE
+
+8.1 Skills Developed
+
+Practical, hands-on skill in building a typed React/TypeScript frontend, designing a normalized PostgreSQL schema with constraints and derived views, writing Row Level Security policies that actually enforce a role/department model, working with a managed Auth and Edge Function platform (Supabase), and integrating a third-party media service (Cloudinary) without ever exposing its secrets to the client.
+
+8.2 Knowledge Gained
+
+A much clearer understanding of where frontend responsibility ends and backend responsibility begins — specifically, that "the button is hidden" and "the database will refuse this" are different guarantees, and only the second one is real security. Also a better grasp of why migrations are versioned and additive rather than edited in place, and why an append-only audit log matters more in an operational system than it might first appear.
+
+8.3 Professional Development
+
+The project sharpened planning and sequencing skills — deciding what has to be true before the next phase can start — along with debugging discipline, technical documentation habits, and the ability to communicate a security finding (and its fix) clearly rather than either downplaying or overstating it.
+
+8.4 Personal Growth
+
+Working across thirteen distinct phases of one growing codebase built confidence in handling a genuinely large, multi-module application rather than a small self-contained exercise, and in learning unfamiliar tools (Supabase, RLS, Edge Functions) by direct, systematic experimentation against a live environment rather than by reading documentation alone.
+
+8.5 Future Application
+
+The specific techniques used here — one authoritative record per entity, derived rather than manually-set state, database-enforced role and scope restrictions, and archive-first history — generalize well beyond a plant maintenance context, to any domain (logistics, healthcare, infrastructure) where who owns a record, who may act on it, and what happened to it over time all matter as much as the record's current values. The Plant Maintenance and Machine Asset Register System is, in that sense, a template for that kind of system as much as it is a finished product.
+
+REFERENCES
+Only sources actually consulted during the training are listed: the official documentation for the tools the system is built on, and the host organisation's own site. Entries follow APA 7th edition and are ordered alphabetically. A continuously updated documentation site carries no publication year, so APA's "n.d." form is used with the date it was consulted.
+
+ANNEXURE 1
+
+Colour copy of the Internship/Vocational Training Completion Certificate. (Insert the scanned certificate image here.)
