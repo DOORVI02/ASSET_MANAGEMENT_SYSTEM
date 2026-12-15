@@ -1,0 +1,30 @@
+stateDiagram-v2
+    state "Maintenance record lifecycle" as MAINT {
+        direction TB
+        state "Scheduled" as MSch
+        state "In progress" as MProg
+        state "Completed" as MDone
+        state "Cancelled" as MCanc
+        [*] --> MSch
+        MSch --> MProg : start
+        MSch --> MDone : log work directly
+        MProg --> MDone : record findings/actions
+        MSch --> MCanc : cancel with reason
+        MProg --> MCanc : cancel with reason
+        MDone --> MProg : reopen
+    }
+    state "Repair record lifecycle" as REP {
+        direction TB
+        state "Reported" as RRep
+        state "In progress" as RProg
+        state "Waiting for parts" as RWait
+        state "Completed" as RDone
+        state "Cancelled" as RCanc
+        [*] --> RRep
+        RRep --> RProg : begin repair
+        RProg --> RWait : parts unavailable
+        RWait --> RProg : parts arrive
+        RProg --> RDone : diagnosis + resolution logged
+        RRep --> RCanc : cancel
+        RWait --> RCanc : cancel
+    }

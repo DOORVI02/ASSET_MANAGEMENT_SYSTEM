@@ -1,0 +1,10 @@
+flowchart TB
+    subgraph Browser
+        SPA[React + TypeScript SPA<br/>Vite build]
+    end
+    SPA -- "email/password" --> AUTH[Supabase Auth]
+    SPA -- "queries under user JWT" --> API[Supabase Data API]
+    API --> PG[(PostgreSQL<br/>constraints + RLS + audit)]
+    SPA -- "signed request" --> EF[Edge Functions<br/>sign / finalize / delete]
+    EF --> PG
+    EF -- "server-side only" --> CLOUD[Cloudinary]

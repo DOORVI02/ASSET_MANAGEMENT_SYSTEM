@@ -1,0 +1,15 @@
+flowchart TD
+    U[Signed-in profile] --> ROLE{Role?}
+    ROLE -- Officer --> OD[Authorized set of departments]
+    ROLE -- Supervisor --> SD[Exactly one assigned department]
+    OD --> O1[View active + archived machines]
+    OD --> O2[Create / edit / archive / retire machines]
+    OD --> O3[Operate parts, maintenance, repairs, reports]
+    SD --> S1[View active records in own department]
+    SD --> S2[Operate parts, maintenance, repairs]
+    SD -.-> S3[No machine creation, no archived view]
+    O1 --> RLS[(PostgreSQL RLS policy check)]
+    O2 --> RLS
+    O3 --> RLS
+    S1 --> RLS
+    S2 --> RLS

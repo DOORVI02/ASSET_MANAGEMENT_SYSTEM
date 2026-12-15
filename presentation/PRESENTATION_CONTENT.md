@@ -1,0 +1,248 @@
+# Plant Maintenance and Machine Asset Register System
+
+Copy-ready content for the 19-slide VT Presentation Template. Text under each slide heading is audience-facing; italic placement notes are for assembly only. Keep the template's university header, logo and footer. Replace its example date with your actual presentation date.
+
+## Slide 1 — Title
+
+**Vocational Training Report on**
+
+**Plant Maintenance and Machine Asset Register System**
+
+Presented by: [Name] · [Roll Number] · [Branch]
+
+Training Company/Institute: [Confirmed organization]
+
+Guided by: [Guide's name and designation]
+
+Chhattisgarh Swami Vivekanand Technical University, Bhilai  
+University Teaching Department · Computer Science and Engineering
+
+## Slide 2 — Content
+
+- Introduction, problem and objectives
+- Existing approach and operational data
+- Methodology and work completed
+- Results, challenges and training timeline
+- Future scope, learning and conclusion
+
+## Slide 3 — Introduction
+
+- A web application for managing plant machines and their service history.
+- Connects asset details, installed parts, maintenance and repair records.
+- Supports Officers and department-scoped Supervisors.
+- Uses a steel-plant maintenance context with provisional department data.
+
+**Purpose:** Make machine information and pending work easier to trace.
+
+*Visual: use the report's machine-register illustration, Figure 11. Caption it “Illustrative machine-register interface”; it is an annotated screen mock, not a captured production screen.*
+
+## Slide 4 — Problem Statement / Motivation
+
+| Existing difficulty | Operational consequence |
+| --- | --- |
+| Scattered registers and spreadsheets | Incomplete or duplicate machine information |
+| Separate maintenance records | Due and overdue work is harder to identify |
+| Informal repair and part history | Faults, replacements and downtime are difficult to trace |
+| Limited access controls | Unclear responsibility for record changes |
+
+**Motivation:** Bring asset information and maintenance work into one controlled workflow.
+
+## Slide 5 — Objectives & Scope
+
+- Maintain one machine record with installed-part and replacement history.
+- Separate maintenance plans from work actually performed.
+- Track faults, repair progress, downtime and image evidence.
+- Enforce role/department access; preserve history through audit and archival.
+- Provide filtered report previews and CSV export.
+
+**Scope:** Machines, installed parts, maintenance, repairs and reporting.  
+**Outside current scope:** Stock inventory, purchasing/costs and IoT prediction.
+
+## Slide 6 — Background / Existing Solutions
+
+| Approach | Useful for | Gap addressed by this project |
+| --- | --- | --- |
+| Paper registers | Basic manual recording | Searchable, linked machine history |
+| Separate spreadsheets | Tabular lists and filtering | Consistent rules across operational records |
+| Informal notes and handovers | Communicating individual jobs | Traceable repair progress and accountability |
+
+**Project approach:** A machine-centred application with shared rules and database-enforced access.
+
+*This summarizes the report's described practices, not a benchmark of commercial products or a formal research-paper review.*
+
+## Slide 7 — Operational Data
+
+*Adapt the optional “Dataset Description” slide to this title.*
+
+| Record group | Main information |
+| --- | --- |
+| Machines and departments | Asset code, identity, location and ownership |
+| Installed parts | Fitment details, expected life and replacements |
+| Maintenance plans and records | Recurrence, due dates and completed work |
+| Repairs | Problem, diagnosis, resolution and downtime |
+| Profiles, attachments and audit | Access scope, image evidence and change history |
+
+**Data source:** Fictional development records and a provisional department model; no confidential plant dataset.
+
+*Alternative visual: replace the table with Figure 3, the machine-centred data model. Do not place the full table and full diagram together.*
+
+## Slide 8 — Data Validation & Operational Rules
+
+*Adapt the optional “Data Preprocessing & Exploration” slide to this title.*
+
+- Validate required fields and unique machine/part identifiers.
+- Link operational records to their parent machine.
+- Apply one **15-day due-soon window** across lists and dashboards.
+- Derive machine status: open repair takes priority over open maintenance.
+- Preserve historical records using archive/void actions and audit logs.
+
+**Analysis is rule-based; no machine-learning training is involved.**
+
+## Slide 9 — Methodology / Approach
+
+**Frontend-first development with explicit review gates**
+
+1. Build and review workflows using typed mock data.
+2. Freeze data contracts and design the relational schema.
+3. Add authentication, RLS, data access and secure media functions.
+4. Verify functionality, access restrictions and deployment configuration.
+
+*Visual: Figure 1, development sequence. Its original layout is tall; use the landscape version generated by `diagrams/01-development.mjs` for this slide. Put the diagram in the main body and the bold sentence beneath the title; use the numbered steps as speaking prompts if space is limited.*
+
+## Slide 10 — Work Done During Training
+
+| Work area | Main contribution |
+| --- | --- |
+| Frontend | Responsive asset, parts, maintenance, repair and report workflows |
+| Data model | Linked records, constraints, migrations and audit history |
+| Access control | Email/password Auth and Officer/Supervisor RLS policies |
+| Media | Cloudinary signing, finalization and deletion functions |
+| Quality | Automated checks, security verification and documentation |
+
+**Stack:** React + TypeScript + Vite · Supabase/PostgreSQL · Cloudinary
+
+*Use the architecture diagram from Figure 2 as a backup visual, or replace this table with it when emphasizing technical implementation.*
+
+## Slide 11 — Results / Outcomes
+
+| Outcome reported | Supporting evidence |
+| --- | --- |
+| Centralized asset and service history | Linked machine, part, maintenance and repair modules |
+| Consistent operational indicators | Shared due-date and derived-status logic |
+| Restricted data access | Database/RLS checks, including access-denial cases |
+| Safer media operations | Verified sign, finalize and delete paths |
+| Repeatable quality checks | Formatting, lint, type checks, tests and build evidence |
+
+**Readiness limit:** Real-account end-to-end testing and staging rehearsal remain open.
+
+*Source: Report §6.1 and Table 6. These are recorded project results, not tests rerun for this presentation. Do not add percentages for efficiency, cost savings or downtime reduction: the report does not measure them.*
+
+## Slide 12 — Challenges Faced
+
+| Challenge | Response |
+| --- | --- |
+| Inconsistent due dates across screens | Centralized 15-day due-soon rule |
+| Machine status drifting from actual work | Derived status from open operational records |
+| Frontend permissions being bypassed | Protected profiles and PostgreSQL RLS |
+| Exposing media credentials | Server-side signing and metadata verification |
+| Losing operational history | Archive/void workflows and append-only audit |
+
+## Slide 13 — Training Timeline / Schedule
+
+| Phases | Focus |
+| --- | --- |
+| 1–3 | UI foundation, machine register and installed parts |
+| 4–5 | Maintenance planning and repair workflows |
+| 6–7 | Reports, authentication screens and UI review |
+| 8–10 | Supabase schema, authentication and RLS |
+| 11–12 | Data-access integration and Cloudinary functions |
+| 13 | Verification, security review and readiness documentation |
+
+*Source: Report Table 4. These are implementation phases, not calendar weeks. Add actual training dates only if confirmed; Phase 13 includes open readiness work.*
+
+## Slide 14 — Future Scope
+
+**Before production use**
+
+- Approve department data and engineering specification fields.
+- Establish staging and complete real-account end-to-end testing.
+- Automate failed-upload recovery and expand accessibility/performance checks.
+
+**Later extensions**
+
+- QR/barcode machine lookup, spare-parts inventory and scheduled alerts.
+- Telemetry integration after the core workflows are validated.
+
+## Slide 15 — Learning Outcomes
+
+- Built reusable React interfaces with strict TypeScript contracts.
+- Designed relational data models, migrations and database access policies.
+- Integrated cloud media services while protecting server-side credentials.
+- Practised automated testing, debugging and configuration verification.
+- Improved planning, technical documentation and communication of limitations.
+
+## Slide 16 — Conclusion
+
+- The project brings machine assets and operational history into one system.
+- Shared rules keep maintenance indicators and machine status consistent.
+- Role-based access, audit logs and archival strengthen accountability.
+- Production use requires organizational approval and further operational validation.
+
+**Main takeaway:** Reliable maintenance information depends on linked records, consistent rules and enforceable access.
+
+## Slide 17 — References
+
+- React — *React Documentation* — react.dev
+- TypeScript — *TypeScript Handbook* — typescriptlang.org/docs
+- Vite — *Vite Documentation* — vite.dev
+- Supabase — *Auth, Database, RLS and Edge Functions* — supabase.com/docs
+- PostgreSQL — *PostgreSQL Documentation* — postgresql.org/docs
+- Cloudinary — *Image and Video Upload API Reference* — cloudinary.com/documentation/image_upload_api_reference
+
+*Carried over from the project report's suggested references; no new literature review was performed. The template's Books/Research Papers headings need not be filled with invented sources. Add only works actually consulted.*
+
+## Slide 18 — Additional Information: Operational Lifecycle
+
+**Maintenance**  
+Scheduled → In progress → Completed
+
+**Repair**  
+Reported → In progress → Completed; In progress ↔ Waiting for parts
+
+- Cancellation and maintenance reopening preserve an auditable history.
+- An open repair takes priority when deriving the machine's effective status.
+
+*Visual: Figure 5, rendered from `diagrams/05-lifecycles.mjs`. The arrows above summarize the normal paths; the full figure includes alternative transitions. Use the diagram as the main content and retain only the two bullets beneath it.*
+
+## Slide 19 — Thank You
+
+**Thank you**
+
+Questions & Discussion
+
+Plant Maintenance and Machine Asset Register System
+
+---
+
+## Visual placement and backup material
+
+| Diagram | Suggested placement | Ready-made report image | Separate source |
+| --- | --- | --- | --- |
+| Development sequence | Slide 9 | [PNG](visuals/figure-1-development-sequence.png) | [01-development.mjs](diagrams/01-development.mjs) |
+| System architecture | Slide 10 alternative / viva backup | [PNG](visuals/figure-2-system-architecture.png) | [02-architecture.mjs](diagrams/02-architecture.mjs) |
+| Data model | Slide 7 alternative / viva backup | [PNG](visuals/figure-3-data-model.png) | [03-data-model.mjs](diagrams/03-data-model.mjs) |
+| Role and department access | Access-control viva backup | [PNG](visuals/figure-4-access-model.png) | [04-access.mjs](diagrams/04-access.mjs) |
+| Maintenance and repair lifecycle | Slide 18 | [PNG](visuals/figure-5-lifecycle-states.png) | [05-lifecycles.mjs](diagrams/05-lifecycles.mjs) |
+| Secure image upload | Media-security viva backup | [PNG](visuals/figure-6-image-upload-sequence.png) | [06-image-upload.mjs](diagrams/06-image-upload.mjs) |
+
+Optional interface visual: [Machine-register illustration](visuals/figure-11-screen-machine-register.png), report Figure 11.
+
+## Assembly and source notes
+
+- Match the supplied template's 19-slide sequence. Slides 7 and 8 are optional in the template; they are adapted here for an operational web application. If removing them for a shorter talk, renumber subsequent slides and update the agenda.
+- Replace only the bracketed personal/organization fields and the template's example date. The report does not establish a confirmed training employer, guide or personal details. Do not identify SAIL as the training employer or claim official plant deployment without confirmation.
+- Paste only audience-facing copy into the slides. Italic instructions, source notes and this final section belong outside the slide body.
+- Keep figures large. Use the table or the diagram on a slide, rather than squeezing both into the same space. Detailed architecture, access and upload diagrams are useful viva backups.
+- Primary content source: `VT_project.txt`, through its paste-ready derivative `VT_REPORT.txt`, especially Chapters I, IV–VI and learning/future-scope sections. Existing diagram sources and images come from `figures/`; references are also listed in `PROJECT_REPORT_CONTENT.md`.
+- The report describes the data-layer cutover as implemented. Older roadmap entries still describe that wiring as deferred. This content avoids claiming a production release or fully verified real-account UI journeys; resolve the historical status discrepancy before a formal completion claim.
+- Report illustrations are explanatory diagrams and annotated screen mocks. They are not evidence of deployment or measured plant outcomes.

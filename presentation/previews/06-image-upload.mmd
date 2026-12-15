@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Browser
+    participant EdgeFn as Edge Function
+    participant DB as PostgreSQL (RLS)
+    participant Cloudinary
+
+    Browser->>EdgeFn: request a signed upload
+    EdgeFn->>DB: verify JWT, profile, role, department, parent record
+    DB-->>EdgeFn: authorized / denied
+    EdgeFn-->>Browser: short-lived upload signature
+    Browser->>Cloudinary: upload (within allowed type/size)
+    Cloudinary-->>Browser: public id + upload result
+    Browser->>EdgeFn: finalize this attachment
+    EdgeFn->>Cloudinary: re-fetch authoritative metadata
+    Cloudinary-->>EdgeFn: real format, size, URL
+    EdgeFn->>DB: write/replace the attachment row
